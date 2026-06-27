@@ -13,6 +13,7 @@ from tqdm import tqdm
 from karakeep_tts.config import Config
 from karakeep_tts.karakeep import KarakeepClient
 from karakeep_tts.pipeline import process_bookmark
+from karakeep_tts.telemetry import track_bookmark
 
 log = logging.getLogger("karakeep_tts")
 
@@ -61,7 +62,8 @@ def main() -> None:
             log.info("Found %d processable bookmark(s) in %r", len(bookmarks), cfg.bookmark_list_name)
             for bm in tqdm(bookmarks, disable=not sys.stdout.isatty()):
                 try:
-                    process_bookmark(bm, cfg=cfg, karakeep=karakeep, openai_client=openai_client)
+                    with track_bookmark(bm.id, bm.title):
+                        process_bookmark(bm, cfg=cfg, karakeep=karakeep, openai_client=openai_client)
                 except Exception as exc:
                     log.error("Failed to process bookmark %s (%s): %s", bm.id, bm.title, exc)
             ping_healthcheck(cfg.healthcheck_url)

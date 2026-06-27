@@ -30,8 +30,13 @@ ENV PATH="/app/.venv/bin:${PATH}"
 ENV MEDIA_PATH=/data/media
 # Unbuffered stdout/stderr so `docker compose logs -f` shows output immediately
 ENV PYTHONUNBUFFERED=1
+# Telemetry off unless OTEL_SDK_DISABLED=false is set (see docker-compose.yml).
+# Avoids noisy localhost:4318 export errors when no Grafana endpoint is configured.
+ENV OTEL_SDK_DISABLED=true
 
 USER app
 VOLUME ["/data/media"]
 
-ENTRYPOINT ["python", "-m", "karakeep_tts.main"]
+# opentelemetry-instrument auto-configures OTLP exporters (traces/metrics/logs)
+# and instruments `requests` from OTEL_* env vars when the SDK is enabled.
+ENTRYPOINT ["opentelemetry-instrument", "python", "-m", "karakeep_tts.main"]

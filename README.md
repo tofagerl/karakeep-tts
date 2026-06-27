@@ -43,6 +43,26 @@ Pipeline is **idempotent**: if a process crashes between TTS and upload, the nex
 | `SLEEP_INTERVAL` | `60` | No | Seconds between Karakeep polls |
 | `HEALTHCHECK_URL` | — | No | Healthchecks.io-style ping URL |
 
+## Observability (Grafana Cloud)
+
+Traces, metrics, and logs ship to Grafana Cloud over OTLP via OpenTelemetry. The
+app is launched with `opentelemetry-instrument`, which auto-traces every HTTP
+call — Karakeep/Overcast (`requests`) and OpenAI (`httpx`) — and exports Python
+logs; a `process_bookmark`
+span and a `karakeep_tts.bookmarks_processed{status}` counter are added on top.
+
+Off by default. To enable, grab the OTLP endpoint + token from Grafana Cloud
+(**Connections → OTLP / OpenTelemetry**) and set:
+
+| Variable | Notes |
+|---|---|
+| `OTEL_SDK_DISABLED` | Set to `false` to enable telemetry |
+| `OTEL_SERVICE_NAME` | Defaults to `karakeep-tts` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | e.g. `https://otlp-gateway-prod-eu-west-2.grafana.net/otlp` |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic%20<base64(instanceID:token)>` |
+
+See `example.env` for the full block.
+
 ## Manual smoke test
 
 After `docker compose up`, drop a short article (one paragraph) into your `Instapaper` Karakeep list. Within `SLEEP_INTERVAL` seconds:
