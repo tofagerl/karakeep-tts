@@ -12,6 +12,10 @@ dependencies = [
     "python-dotenv>=1.1.0",
     "tqdm>=4.67.1",
     "overcast-uploader @ git+https://github.com/tofagerl/overcast-uploader.git@681042d39d80c8f8cec7a0aadeff7fdfc7d950e5",
+    "opentelemetry-distro>=0.64b0",
+    "opentelemetry-exporter-otlp-proto-http>=1.43.0",
+    "opentelemetry-instrumentation-requests>=0.64b0",
+    "opentelemetry-instrumentation-httpx>=0.64b0",
 ]
 
 [dependency-groups]

@@ -8,11 +8,13 @@ import time
 import requests
 from dotenv import load_dotenv
 from openai import OpenAI
+from opentelemetry.instrumentation.utils import suppress_http_instrumentation
 from tqdm import tqdm
 
 from karakeep_tts.config import Config
 from karakeep_tts.karakeep import KarakeepClient
 from karakeep_tts.pipeline import process_bookmark
+from karakeep_tts.telemetry import track_bookmark
 
 log = logging.getLogger("karakeep_tts")
 
@@ -21,10 +23,14 @@ def ping_healthcheck(url: str, failure: bool = False) -> None:
     if not url:
         return
     target = url.rstrip("/") + "/fail" if failure else url
+    # HEALTHCHECK_URL embeds a secret ping token. Suppress HTTP instrumentation so
+    # the URL never lands in an exported span, and log only the error class (the
+    # exception's str() contains the full URL) to keep it out of exported logs.
     try:
-        requests.get(target, timeout=10)
+        with suppress_http_instrumentation():
+            requests.get(target, timeout=10)
     except requests.RequestException as exc:
-        log.warning("Healthcheck ping failed: %s", exc)
+        log.warning("Healthcheck ping failed: %s", type(exc).__name__)
 
 
 def _setup_logging() -> None:
@@ -61,7 +67,8 @@ def main() -> None:
             log.info("Found %d processable bookmark(s) in %r", len(bookmarks), cfg.bookmark_list_name)
             for bm in tqdm(bookmarks, disable=not sys.stdout.isatty()):
                 try:
-                    process_bookmark(bm, cfg=cfg, karakeep=karakeep, openai_client=openai_client)
+                    with track_bookmark(bm.id, bm.title):
+                        process_bookmark(bm, cfg=cfg, karakeep=karakeep, openai_client=openai_client)
                 except Exception as exc:
                     log.error("Failed to process bookmark %s (%s): %s", bm.id, bm.title, exc)
             ping_healthcheck(cfg.healthcheck_url)
